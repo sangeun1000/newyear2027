@@ -137,8 +137,8 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
 .c-rule{width:6.6cqw!important;margin:4.4cqw auto!important}
 .c-year{font:800 4cqw/1.1 var(--sans)!important;margin:0 0 .8cqw!important}
 .c-year small{font:700 1.75cqw/1.8 var(--sans)!important;margin-top:1.1cqw!important}
-.c-to{font:800 3.3cqw/1.45 var(--sans)!important}
-.c-co{font:700 1.9cqw/1.7 var(--sans)!important;margin-top:1cqw!important}
+.c-to{font:800 2.1cqw/1.6 var(--sans)!important;color:var(--ink-s);margin-top:4.2cqw!important}
+.c-co{font:700 1.8cqw/1.6 var(--sans)!important;margin-top:.2cqw!important;letter-spacing:.06em!important}
 .c-greet{font:800 3.7cqw/1.4 var(--sans)!important;margin:.8cqw 0 3.7cqw!important}
 .c-body{font:700 2.6cqw/2.05 var(--sans)!important}
 .c-close{font:700 2.3cqw/1.8 var(--sans)!important;margin-top:5.2cqw!important}
@@ -177,13 +177,12 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
         <article class="card paper" id="card">
           <p class="c-year">2027<small>丁未年 · 붉은 양의 해</small></p>
           <div class="c-rule"></div>
-          <h1 class="c-to" data-f="to" data-ph="받는 분"></h1>
-          <p class="c-co" data-f="co" data-ph="회사"></p>
-          <div class="c-rule"></div>
           <p class="c-greet" data-f="greet" data-ph="인사말"></p>
           <div class="c-body" data-f="body" data-ph="본문"></div>
           <p class="c-close" data-f="close" data-ph="맺음말"></p>
           <p class="c-from" data-f="from" data-ph="보내는 사람"></p>
+          <p class="c-to" data-f="to" data-ph="받는 분"></p>
+          <p class="c-co" data-f="co" data-ph="회사"></p>
         </article>
 
         <div class="pocket">
@@ -263,6 +262,8 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
 
   <label class="fld">받는 분 이름<input type="text" id="oneName" placeholder="김하늘 팀장" autocomplete="off">
     <span class="tip">'님'은 자동으로 붙습니다. 김하늘 팀장 → 김하늘 팀장님께</span></label>
+  <label class="fld">받는 분 회사명 <span style="font-weight:400;color:#B79C8D">· 선택</span><input type="text" id="oneCo" placeholder="초록숲 커뮤니케이션즈" autocomplete="off">
+    <span class="tip">이름과 회사명은 편지 맨 아래에 작게 들어갑니다.</span></label>
   <label class="fld">메일주소<input type="email" id="oneMail" placeholder="name@company.com" autocomplete="off"></label>
   <button class="btn p big" id="sendOne" type="button">발송</button>
 
@@ -342,7 +343,7 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
   }
   let sent = saved.sent || {};
   let people = Array.isArray(saved.bulk) ? saved.bulk : [], cur = -1, view = false;
-  let one = Object.assign({ name: "", email: "" }, saved.one || {});
+  let one = Object.assign({ name: "", co: "", email: "" }, saved.one || {});
   const T = () => tpls[sel];
   const save = () => { if (!view) store.set({ tpls, sel, one, bulk: people, cfg, sent }); };
   const say = t => { $("#msg").textContent = t; };
@@ -394,7 +395,7 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
     s = s.replace(new RegExp("(^|\\s)\\((" + JOSA + ")\\)\\s*", "gm"), "$1");
     return s.replace(/[ \t]{2,}/g, " ").replace(/^[ \t]+|[ \t]+$/gm, "");
   }
-  const person = () => (cur >= 0 && people[cur]) || { name: one.name, co: "", title: "", email: one.email };
+  const person = () => (cur >= 0 && people[cur]) || { name: one.name, co: one.co, title: "", email: one.email };
 
   function render(){
     const p = person();
@@ -412,7 +413,7 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
     const n = people.filter(q => q.email && !sent[q.email.toLowerCase()]).length;
     $("#sendAll").textContent = `${n}명에게 개별 발송`;
     $("#bulkBox").hidden = !people.length;
-    if (!view) { if (document.activeElement !== $("#oneName")) $("#oneName").value = one.name; if (document.activeElement !== $("#oneMail")) $("#oneMail").value = one.email; }
+    if (!view) { if (document.activeElement !== $("#oneName")) $("#oneName").value = one.name; if (document.activeElement !== $("#oneMail")) $("#oneMail").value = one.email; if (document.activeElement !== $("#oneCo")) $("#oneCo").value = one.co; }
   }
 
   /* ── 화면에서 바로 편집 ── */
@@ -488,13 +489,12 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
       put("2027", `800 ${px(4)}px ${F}`, "#C3271C", 4.4 * u, 3.8); y += 1.1 * u;
       put("丁未年 · 붉은 양의 해", `700 ${px(1.75)}px ${F}`, "#6B3A30", 3.15 * u, 8.4); y += .8 * u;
       rule();
-      wrap(fill(t.to, p), `800 ${px(3.3)}px ${F}`, "#2A1512", 4.8 * u, inW);
-      const co = fill(t.co, p); if (co) { y += 1 * u; put(co, `700 ${px(1.9)}px ${F}`, "#6B3A30", 3.2 * u, 4.2); }
-      rule();
       y += .8 * u; wrap(fill(t.greet, p), `800 ${px(3.7)}px ${F}`, "#C3271C", 5.2 * u, inW); y += 3.7 * u;
       wrap(fill(t.body, p), `700 ${px(2.6)}px ${F}`, "#2A1512", 5.33 * u, inW); y += 5.2 * u;
       wrap(fill(t.close, p), `700 ${px(2.3)}px ${F}`, "#6B3A30", 4.14 * u, inW); y += .5 * u;
       wrap(fill(t.from, p), `800 ${px(2.9)}px ${F}`, "#2A1512", 4.64 * u, inW);
+      y += 4.2 * u; wrap(fill(t.to, p), `800 ${px(2.1)}px ${F}`, "#6B3A30", 3.36 * u, 44 * u);
+      const co = fill(t.co, p); if (co) { y += .2 * u; put(co, `700 ${px(1.8)}px ${F}`, "#6B3A30", 2.88 * u, 1.7); }
       return y;
     };
     const cardH = layout(document.createElement("canvas").getContext("2d"), false, 0) + 12 * u;
@@ -528,15 +528,14 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
   function emailHtml(p){
     const t = T(), txt = [fill(t.to, p), fill(t.co, p), fill(t.greet, p), fill(t.body, p), fill(t.close, p), fill(t.from, p)].filter(Boolean).join("\n");
     const alt = esc(txt.replace(/\s*\n+\s*/g, " "));
-    const link = /^https:\/\//.test(cfg.curl) ? `<tr><td align="center" bgcolor="#EFEFEF" style="padding:6px 0 34px;font:14px/1.6 'Malgun Gothic','Apple SD Gothic Neo',sans-serif;"><a href="${esc(linkFor(p, cfg.curl))}" style="color:#9E1C14;">웹에서 열어 보기</a></td></tr>` : "";
-    const side = (bg, grad) => `<td bgcolor="${bg}" style="background:${bg};background-image:${grad};font-size:0;line-height:0;">&nbsp;</td>`;
-    const GL = "linear-gradient(180deg,#232e49 3.3%,#222e48 10.0%,#202b45 16.7%,#1d2640 23.3%,#223964 30.0%,#223864 36.7%,#463662 43.3%,#423460 50.0%,#2e4276 56.7%,#1d518c 63.3%,#184d89 70.0%,#184d89 76.7%,#a1afc4 83.3%,#d2d1d9 90.0%,#dcdbe1 96.7%)", GR = "linear-gradient(180deg,#070f22 3.3%,#091023 10.0%,#060e22 16.7%,#14102c 23.3%,#201437 30.0%,#1b173d 36.7%,#12204d 43.3%,#121f4c 50.0%,#101e4a 56.7%,#082c5a 63.3%,#062d5b 70.0%,#072d5b 76.7%,#5c6e89 83.3%,#ababb8 90.0%,#b5b4bf 96.7%)", GP = "linear-gradient(180deg,#F6F6F5,#F3F3F2 140px)";
-    return `<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#EFEFEF;">
+    const link = /^https:\/\//.test(cfg.curl) ? `<tr><td align="center" bgcolor="#F3F3F2" style="padding:6px 0 34px;font:14px/1.6 'Malgun Gothic','Apple SD Gothic Neo',sans-serif;"><a href="${esc(linkFor(p, cfg.curl))}" style="color:#9E1C14;">웹에서 열어 보기</a></td></tr>` : "";
+    return `<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#F3F3F2;">
 <div style="display:none;max-height:0;overflow:hidden;">${esc(fill(t.greet, p))} — 함샤우트 글로벌이 보내는 2027 새해 편지</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EFEFEF" style="width:100%;">
-<tr>${side("#223964", GL)}<td width="800" style="width:800px;"><img src="cid:hero" width="800" alt="종이로 만든 함샤우트 글로벌 사옥 뒤로 새해 불꽃이 터집니다." style="display:block;width:100%;max-width:800px;height:auto;border:0;"></td>${side("#12204D", GR)}</tr>
-<tr>${side("#F3F3F2", GP)}<td width="800" style="width:800px;"><img src="cid:letter" width="800" alt="${alt}" style="display:block;width:100%;max-width:800px;height:auto;border:0;"></td>${side("#F3F3F2", GP)}</tr>
-${link ? `<tr><td bgcolor="#EFEFEF"></td><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${link}</table></td><td bgcolor="#EFEFEF"></td></tr>` : ""}</table></body></html>`;
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F3F2" style="width:100%;background:#F3F3F2;"><tr><td align="center">
+<table role="presentation" width="800" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:800px;">
+<tr><td><img src="cid:hero" width="800" alt="종이로 만든 함샤우트 글로벌 사옥 뒤로 새해 불꽃이 터집니다." style="display:block;width:100%;max-width:800px;height:auto;border:0;"></td></tr>
+<tr><td><img src="cid:letter" width="800" alt="${alt}" style="display:block;width:100%;max-width:800px;height:auto;border:0;"></td></tr>
+${link}</table></td></tr></table></body></html>`;
   }
 
   /* ── Microsoft 365 발송: 보내는 분 계정으로 로그인 → 한 사람에 한 통씩 ── */
@@ -667,9 +666,10 @@ ${link ? `<tr><td bgcolor="#EFEFEF"></td><td><table role="presentation" width="1
   const guard = f => async () => { try { await f(); } catch(e){ say(e.message || String(e)); log(e.message || String(e), "err"); } };
   const ensureLogin = async () => { if (!account) await login(); };
   $("#oneName").oninput = e => { one.name = cleanName(e.target.value); cur = -1; save(); render(); };
+  $("#oneCo").oninput = e => { one.co = e.target.value.trim(); cur = -1; save(); render(); };
   $("#oneMail").oninput = e => { one.email = e.target.value.trim(); cur = -1; save(); render(); };
   $("#sendOne").onclick = guard(async () => {
-    const p = { name: one.name, co: "", title: "", email: one.email };
+    const p = { name: one.name, co: one.co, title: "", email: one.email };
     if (!EM.test(p.email)) throw new Error("메일주소를 확인해 주세요.");
     cur = -1; render(); await ensureLogin();
     if (!confirm(`${p.name ? p.name + "님 " : ""}${p.email} 주소로 한 통 보냅니다.\n보내는 계정: ${account.username}\n문구: ${sel ? "B안" : "A안"}\n\n보낸 메일은 되돌릴 수 없습니다. 보낼까요?`)) return;
