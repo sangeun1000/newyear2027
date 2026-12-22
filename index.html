@@ -104,7 +104,9 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
 .note{font-size:12px;color:#B79C8D;margin-top:14px;border-top:1px solid #4a2320;padding-top:12px}
 .tags{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .tags label{font-size:11px;color:#C9B4A6;display:block}
-#msg{font-size:12.5px;color:#F6C59B;min-height:1.4em;margin-top:8px}
+#msg{position:sticky;bottom:0;z-index:5;margin-top:10px;white-space:pre-line;font:700 13.5px/1.7 var(--sans);color:#2A1512;background:#F3E6CF;border-radius:8px;padding:10px 12px;box-shadow:0 0 0 4px #241110,0 16px 0 4px #241110}
+#msg:empty{display:none}
+.once{margin-top:10px;padding:9px 11px;border:1px solid #6b3a30;border-radius:8px;font-size:12.5px;line-height:1.65;color:#E6D3C2}
 .view .tools{display:none}
 .more{margin-top:14px;border-top:1px solid #4a2320;padding-top:10px}
 .more summary{cursor:pointer;font:600 12.5px var(--sans);color:#E9A98C}
@@ -148,13 +150,16 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
 .col{background:#EEEBE4!important}
 .post{background:linear-gradient(#F6F6F5,#F6F6F500 12cqw),url(assets/paper_bg.jpg) center top/cover no-repeat!important}
 .paper.post::before{display:none!important}
-/* ── 음악 버튼·발송 기록 ── */
-.bgm{position:fixed;right:18px;bottom:18px;z-index:50;font:700 13px/1 var(--sans);color:#fff;background:#9E1C14;border:0;border-radius:999px;padding:12px 16px;box-shadow:0 4px 14px #0004;cursor:pointer}
-.bgm[aria-pressed=true]{background:#2A1512}
+/* ── 받는 분 목록 ── */
+.plist{margin-top:10px;max-height:260px;overflow:auto;border:1px solid #4a2320;border-radius:8px}
+.prow{display:flex;gap:8px;align-items:center;padding:7px 8px 7px 10px;border-bottom:1px solid #3a1a17}
+.prow:last-child{border-bottom:0}
+.prow[aria-current=true]{background:#3a1a17}
+.prow .who{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;font:700 13px/1.45 var(--sans);cursor:pointer;padding:0}
+.prow .who small{display:block;font-weight:400;font-size:12px;color:#B79C8D;overflow:hidden;text-overflow:ellipsis}
+.prow .btn{padding:6px 10px;font-size:12px;white-space:nowrap}
+.prow .btn.done{background:none;color:#C9B4A6}
 #presets .btn[aria-pressed=true]{background:#C3271C;border-color:#C3271C;color:#fff}
-#log{margin-top:8px;max-height:180px;overflow:auto;font:12px/1.6 var(--sans);background:#1a0b0a;border-radius:8px;padding:0 10px}
-#log:not(:empty){padding:8px 10px}
-#log .err{color:#ff9a86}#log .warn{color:#f4c35a}
 [hidden]{display:none!important}
 .preview-note{background:#C8261C;color:#fff;border-radius:10px;padding:12px 14px;font:700 14px/1.6 var(--sans);margin-top:8px}
 </style>
@@ -235,21 +240,8 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
   </section></div>
 </main>
 
-<button id="bgmBtn" class="bgm" type="button" hidden aria-pressed="false">♪ 음악 켜기</button>
-<audio id="bgm"></audio>
-
 <aside class="tools" id="tools" aria-label="연하장 보내기">
   <h2>연하장 보내기</h2>
-
-  <div class="acct" id="acct">
-    <div class="fld" style="margin-top:8px">1. 보내는 계정</div>
-    <div class="row" style="margin-top:5px">
-      <button class="btn p" id="login" type="button">Microsoft 365 로그인</button>
-      <span class="tip" id="who" style="margin:0">내 회사 메일 계정으로 로그인하면 그 계정에서 메일이 나갑니다.</span>
-    </div>
-    <label class="fld" id="cidRow">앱(클라이언트) ID <span style="font-weight:400;color:#B79C8D">· 처음 한 번만, README 참고</span><input type="text" id="cid" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off"></label>
-  </div>
-  <div class="fld" style="margin-top:16px;border-top:1px solid #4a2320;padding-top:12px">2. 편지 쓰기</div>
 
   <label class="fld" style="margin-top:8px">메일 제목<input type="text" id="subj"></label>
 
@@ -265,36 +257,40 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
     <span class="tip">'님'은 자동으로 붙습니다. 김하늘 팀장 → 김하늘 팀장님께</span></label>
   <label class="fld">받는 분 회사명 <span style="font-weight:400;color:#B79C8D">· 선택</span><input type="text" id="oneCo" placeholder="초록숲 커뮤니케이션즈" autocomplete="off">
     <span class="tip">회사명은 편지 위쪽, 이름 바로 아래에 작게 들어갑니다.</span></label>
-  <label class="fld">메일주소<input type="email" id="oneMail" placeholder="name@company.com" autocomplete="off"></label>
-  <button class="btn p big" id="sendOne" type="button">발송</button>
+  <button class="btn p big" id="makeOne" type="button">편지 복사하고 아웃룩 열기</button>
+  <span class="tip">아웃룩 새 메일이 열리면 본문을 누르고 <b>붙여넣기</b>(<span class="pk">Ctrl+V</span>) 하세요.</span>
 
-  <h3>여러 명에게 보내기</h3>
+
+  <details class="more" id="many">
+    <summary>여러 명에게 보내기 (엑셀)</summary>
   <div class="row">
     <button class="btn" id="guide" type="button">가이드 다운받기</button>
     <label class="btn" for="file">파일 업로드</label><input id="file" type="file" accept=".xlsx,.csv,.txt" hidden>
   </div>
-  <span class="tip">가이드 엑셀에 이름·메일주소를 채워 올리면 한 분에게 한 통씩 따로 보냅니다.</span>
+  <span class="tip">가이드 엑셀에 이름·메일주소를 채워 올리면 목록에서 한 분씩 눌러 보냅니다.</span>
   <div id="bulkBox" hidden>
-    <div class="chips" id="chips" role="group" aria-label="받는 분 미리 보기"></div>
+    <div class="plist" id="plist" role="group" aria-label="받는 분 목록"></div>
     <div class="row" style="margin-top:10px">
-      <button class="btn p" id="sendAll" type="button">개별 발송</button>
-      <button class="btn" id="stopSend" type="button">중지</button>
       <button class="btn" id="bulkClear" type="button">목록 비우기</button>
     </div>
   </div>
 
+  </details>
+
   <p id="msg" role="status" aria-live="polite"></p>
-  <div id="log" role="log" aria-live="polite"></div>
+
+  <details class="more">
+    <summary>붙여넣기가 안 될 때만</summary>
+    <p class="note">메일을 파일로 받습니다. 받은 파일을 열면 아웃룩에 새 메일로 뜹니다.</p>
+    <button class="btn" id="asFile" type="button" style="margin-top:8px">메일 파일로 받기</button>
+  </details>
 
   <details class="more">
     <summary>설정</summary>
     <div class="tags" style="grid-template-columns:1fr">
-      <label>테넌트 ID (비우면 자동)<input type="text" id="tid" placeholder="organizations" autocomplete="off"></label>
       <label>카드 웹 주소 (선택)<input type="text" id="curl" placeholder="https://…/index.html" autocomplete="off"></label>
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="btn" id="testSend" type="button">나에게 시험</button>
-      <button class="btn" id="clearSent" type="button">발송 기록 지우기</button>
       <button class="btn" id="reset" type="button">문구 처음으로</button>
     </div>
     <div class="row" style="margin-top:8px">
@@ -303,7 +299,7 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
       <button class="btn" id="link1" type="button">개인 링크</button>
       <button class="btn" id="preview" type="button">받는 분 화면</button>
     </div>
-    <p class="note">명단과 문구는 이 브라우저에만 저장되고, 발송할 때만 Microsoft 365로 전송됩니다.</p>
+    <p class="note">명단과 문구는 이 브라우저에만 저장되며 외부로 전송되지 않습니다.</p>
   </details>
 </aside>
 
@@ -320,13 +316,7 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
   ];
   const FIELDS = ["to", "co", "greet", "body", "close", "from"];
   const GUIDE_B64 = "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";
-  const DEFAULT_CID = "e25caecd-a69d-4e4d-b9fb-dd88ab9c3058";   // 회사 Entra 앱 '함샤우트 연하장'
-  const DEFAULT_TID = "c239f4f3-b433-4a7a-a313-1242b73ee683";   // (주)함샤우트글로벌 테넌트
-  const KEY = "hsg-nyletter-2027-v3";
-  const MSAL_URL = "https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js";
-  const GRAPH = "https://graph.microsoft.com/v1.0/me/sendMail";
-  const SCOPES = ["Mail.Send", "User.Read"];
-  const PACE_MS = 2500;                       // 분당 30통 제한 아래로
+  const KEY = "hsg-nyletter-2027-outlook-v1";
   const store = {
     get(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } },
     set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e){} }
@@ -334,19 +324,12 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
   const saved = store.get();
   let tpls = PRESETS.map((d, i) => Object.assign({}, d, (saved.tpls || [])[i] || {}));
   let sel = saved.sel === 1 ? 1 : 0;
-  let cfg = Object.assign({ cid: DEFAULT_CID, tid: DEFAULT_TID, curl: "", subj: "새해 복 많이 받으세요-함샤우트글로벌" }, saved.cfg || {});
-  if (!cfg.cid.trim()) cfg.cid = DEFAULT_CID;
-  if (!cfg.tid.trim()) cfg.tid = DEFAULT_TID;
-  $("#cidRow").hidden = !!DEFAULT_CID;
-  if (!/^https?:$/.test(location.protocol)) {
-    $("#acct").innerHTML = '<div class="preview-note">지금은 미리보기 화면입니다.<br>메일을 보내려면 이 창을 닫고, 폴더의 <u>연하장 열기</u> 파일을 더블클릭해 주세요.</div><button id="login" hidden></button><span id="who" hidden></span><span id="cidRow" hidden><input id="cid"></span>';
-    ["#sendOne", "#sendAll"].forEach(q => { const b = $(q); if (b) { b.disabled = true; b.style.opacity = .45; } });
-  }
-  let sent = saved.sent || {};
+  let cfg = Object.assign({ curl: "", subj: "새해 복 많이 받으세요-함샤우트글로벌" }, saved.cfg || {});
+  let made = saved.made || {};
   let people = Array.isArray(saved.bulk) ? saved.bulk : [], cur = -1, view = false;
-  let one = Object.assign({ name: "", co: "", email: "" }, saved.one || {});
+  let one = Object.assign({ name: "", co: "" }, saved.one || {});
   const T = () => tpls[sel];
-  const save = () => { if (!view) store.set({ tpls, sel, one, bulk: people, cfg, sent }); };
+  const save = () => { if (!view) store.set({ tpls, sel, one, bulk: people, cfg, made }); };
   const say = t => { $("#msg").textContent = t; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -396,25 +379,27 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
     s = s.replace(new RegExp("(^|\\s)\\((" + JOSA + ")\\)\\s*", "gm"), "$1");
     return s.replace(/[ \t]{2,}/g, " ").replace(/^[ \t]+|[ \t]+$/gm, "");
   }
-  const person = () => (cur >= 0 && people[cur]) || { name: one.name, co: one.co, title: "", email: one.email };
+  const person = () => (cur >= 0 && people[cur]) || { name: one.name, co: one.co, title: "", email: "" };
 
   function render(){
     const p = person();
     $$("[data-f]").forEach(el => { if (document.activeElement !== el) el.textContent = fill(T()[el.dataset.f], p); });
     document.title = (p.name ? p.name + "님께 · " : "") + "함샤우트 글로벌 2027 연하장";
     $$("#presets [data-ps]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.ps === sel));
-    $("#chips").innerHTML = "";
+    $("#plist").innerHTML = "";
     people.forEach((q, i) => {
-      const b = document.createElement("button"); b.className = "chip"; b.type = "button";
-      b.textContent = (q.name || q.email) + (q.co ? " · " + q.co : "") + (q.email && sent[q.email.toLowerCase()] ? " ✓" : "");
-      b.title = q.email || "메일주소 없음"; b.setAttribute("aria-pressed", i === cur);
-      b.onclick = () => { cur = i; render(); };
-      $("#chips").append(b);
+      const row = document.createElement("div"), who = document.createElement("button"), sub = document.createElement("small"), mk = document.createElement("button");
+      row.className = "prow"; row.setAttribute("aria-current", i === cur);
+      who.className = "who"; who.type = "button"; who.title = "편지 미리 보기"; who.textContent = (q.name || "이름 없음") + (q.co ? " · " + q.co : "");
+      sub.textContent = q.email; who.append(sub); who.onclick = () => { cur = i; render(); };
+      const done = made[q.email.toLowerCase()];
+      mk.type = "button"; mk.className = "btn" + (done ? " done" : ""); mk.textContent = done ? "✓ 다시" : "복사·열기";
+      mk.setAttribute("aria-label", `${q.name || q.email} 편지 복사하고 아웃룩 열기`);
+      mk.onclick = guard(async () => { cur = i; render(); await makeOne(q); });
+      row.append(who, mk); $("#plist").append(row);
     });
-    const n = people.filter(q => q.email && !sent[q.email.toLowerCase()]).length;
-    $("#sendAll").textContent = `${n}명에게 개별 발송`;
-    $("#bulkBox").hidden = !people.length;
-    if (!view) { if (document.activeElement !== $("#oneName")) $("#oneName").value = one.name; if (document.activeElement !== $("#oneMail")) $("#oneMail").value = one.email; if (document.activeElement !== $("#oneCo")) $("#oneCo").value = one.co; }
+    $("#bulkBox").hidden = !people.length; if (people.length) $("#many").open = true;
+    if (!view) { if (document.activeElement !== $("#oneName")) $("#oneName").value = one.name; if (document.activeElement !== $("#oneCo")) $("#oneCo").value = one.co; }
   }
 
   /* ── 화면에서 바로 편집 ── */
@@ -461,7 +446,7 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
 
   async function drawLetter(p){
     const F = '"Nanum Gothic","NanumGothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-    if (document.fonts && document.fonts.load) await Promise.all([400, 700, 800].map(w => document.fonts.load(`${w} 40px "Nanum Gothic"`))).catch(() => {});
+    if (document.fonts && document.fonts.load) await Promise.all([400, 700, 800].map(w => document.fonts.load(`${w} 40px "Nanum Gothic"`, "2027丁未年 · 붉은 양의 해" + FIELDS.map(k => fill(T()[k], p)).join("")))).catch(() => {});
     const [bg, env] = await Promise.all([loadImg("assets/paper_bg.jpg"), loadImg(ENV.src)]);
     const W = 1600, u = 16, mx = W / 2, envW = 100 * u, envH = envW * ENV.h / ENV.w, cardW = 80 * u, cx = mx - cardW / 2;
     const t = T();
@@ -526,94 +511,71 @@ body{font-family:var(--sans);color:var(--cream);background:var(--bg);-webkit-fon
     for (const p of list) { const { blob } = await drawLetter(p); download(`연하장_${safe(p.name || p.email)}.jpg`, blob); await wait(350); }
   }
 
+  const CID = { hero: "hero@newyear2027", letter: "letter@newyear2027" };
+
   /* ── 메일 본문: 이미지 두 장(상단 GIF + 편지)만 넣은 800px 표. 글은 대체 텍스트로도 넣음 ── */
-  function emailHtml(p){
+  function emailHtml(p, src = { hero: "cid:" + CID.hero, letter: "cid:" + CID.letter }){
     const t = T(), txt = [fill(t.to, p), fill(t.co, p), fill(t.greet, p), fill(t.body, p), fill(t.close, p), fill(t.from, p)].filter(Boolean).join("\n");
     const alt = esc(txt.replace(/\s*\n+\s*/g, " "));
     const link = /^https:\/\//.test(cfg.curl) ? `<tr><td align="center" bgcolor="#F3F3F2" style="padding:6px 0 34px;font:14px/1.6 'Malgun Gothic','Apple SD Gothic Neo',sans-serif;"><a href="${esc(linkFor(p, cfg.curl))}" style="color:#9E1C14;">웹에서 열어 보기</a></td></tr>` : "";
     return `<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#F3F3F2;">
-<div style="display:none;max-height:0;overflow:hidden;">${esc(fill(t.greet, p))} — 함샤우트 글로벌이 보내는 2027 새해 편지</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F3F2" style="width:100%;background:#F3F3F2;"><tr><td align="center">
 <table role="presentation" width="800" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:800px;">
-<tr><td><img src="cid:hero" width="800" alt="종이로 만든 함샤우트 글로벌 사옥 뒤로 새해 불꽃이 터집니다." style="display:block;width:100%;max-width:800px;height:auto;border:0;"></td></tr>
-<tr><td><img src="cid:letter" width="800" alt="${alt}" style="display:block;width:100%;max-width:800px;height:auto;border:0;"></td></tr>
+<tr><td><img src="${src.hero}" width="800" alt="종이로 만든 함샤우트 글로벌 사옥 뒤로 새해 불꽃이 터집니다." style="display:block;width:100%;max-width:800px;height:auto;border:0;"></td></tr>
+<tr><td><img src="${src.letter}" width="800" alt="${alt}" style="display:block;width:100%;max-width:800px;height:auto;border:0;"></td></tr>
 ${link}</table></td></tr></table></body></html>`;
   }
 
-  /* ── Microsoft 365 발송: 보내는 분 계정으로 로그인 → 한 사람에 한 통씩 ── */
-  let pca = null, account = null, stop = false, busy = false, heroB64 = null;
-  const log = (t, cls) => { const d = document.createElement("div"); d.textContent = t; if (cls) d.className = cls; $("#log").append(d); $("#log").scrollTop = 1e9; };
-  const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("로그인 모듈을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.")); document.head.append(s); });
-  const b64 = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(",")[1]); f.readAsDataURL(blob); });
-  async function login(){
-    if (!/^https?:$/.test(location.protocol)) throw new Error("지금은 미리보기 화면입니다. 이 창을 닫고, 폴더의 '연하장 열기' 파일을 더블클릭해 주세요.");
-    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(cfg.cid.trim())) throw new Error("맨 위 칸에 앱(클라이언트) ID를 넣어야 로그인할 수 있습니다. (README 참고)");
-    if (!window.msal) await loadScript(MSAL_URL);
-    pca = new msal.PublicClientApplication({ auth: { clientId: cfg.cid.trim(), authority: "https://login.microsoftonline.com/" + (cfg.tid.trim() || "organizations"), redirectUri: new URL("auth.html", location.href.split(/[?#]/)[0]).href }, cache: { cacheLocation: "sessionStorage" } });
-    try { account = (await pca.loginPopup({ scopes: SCOPES, prompt: "select_account" })).account; }
-    catch (e) {
-      const m = String(e && (e.errorCode || e.message) || e);
-      if (/popup_window_error|empty_window_error/.test(m)) throw new Error("로그인 창(팝업)이 차단됐습니다. 주소창 오른쪽의 팝업 차단 아이콘에서 '항상 허용'을 고른 뒤 다시 눌러 주세요.");
-      if (/user_cancelled/.test(m)) throw new Error("로그인 창을 닫아 취소됐습니다. 다시 눌러 주세요.");
-      throw e;
-    }
-    showAccount();
+  /* ── 메일 파일(.eml): X-Unsent 표시가 있어 아웃룩이 '보내기 전 새 메일'로 연다.
+        Message-ID·Date·From은 일부러 넣지 않는다(보낼 때 아웃룩이 채움). 본문까지 전부 ASCII로 담아 한글이 깨지지 않는다. ── */
+  const enc = new TextEncoder();
+  const b64bytes = u => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const blobB64 = async b => b64bytes(new Uint8Array(await b.arrayBuffer()));
+  const fold76 = s => s.replace(/.{76}(?=.)/g, "$&\r\n");
+  function encWord(s){                        // RFC 2047: 글자 중간이 잘리지 않게 45바이트씩
+    const out = []; let part = "", n = 0;
+    for (const ch of s.replace(/[\r\n\t]+/g, " ")) { const k = enc.encode(ch).length; if (n + k > 45) { out.push(part); part = ""; n = 0; } part += ch; n += k; }
+    if (part) out.push(part);
+    return out.map(x => "=?UTF-8?B?" + b64bytes(enc.encode(x)) + "?=").join("\r\n ");
   }
-  function showAccount(){
-    $("#who").textContent = account ? account.username : "내 회사 메일 계정으로 로그인하면 그 계정에서 메일이 나갑니다.";
-    $("#login").textContent = account ? "다른 계정으로" : "Microsoft 365 로그인";
-    $("#login").classList.toggle("p", !account);
-    $("#cidRow").hidden = !!account || !!DEFAULT_CID;
+  let heroP = null;
+  const heroBlob = () => heroP || (heroP = fetch("assets/hero_loop_v1.gif").then(r => { if (!r.ok) throw 0; return r.blob(); }).catch(() => { heroP = null; throw new Error("상단 이미지를 불러오지 못했습니다. 새로고침한 뒤 다시 눌러 주세요."); }));
+  const subjectOf = p => fill(cfg.subj, p).trim() || "새해 복 많이 받으세요-함샤우트글로벌";
+  async function buildEml(p){
+    const { blob } = await drawLetter(p), B = "----=_HSG2027_" + crypto.getRandomValues(new Uint32Array(3)).join("");
+    const img = (type, name, cid, data) => [`--${B}`, `Content-Type: ${type}; name="${name}"`, "Content-Transfer-Encoding: base64", `Content-ID: <${cid}>`, `Content-Disposition: inline; filename="${name}"`, "", fold76(data)];
+    return new Blob([[
+      "X-Unsent: 1", ...(p.email ? [`To: ${p.name ? encWord(p.name) + "\r\n " : ""}<${p.email}>`] : []), `Subject: ${encWord(subjectOf(p))}`, "MIME-Version: 1.0",
+      `Content-Type: multipart/related; type="text/html";\r\n boundary="${B}"`, "",
+      `--${B}`, "Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: base64", "", fold76(b64bytes(enc.encode(emailHtml(p)))),
+      ...img("image/gif", "hero.gif", CID.hero, await blobB64(await heroBlob())),
+      ...img("image/jpeg", "letter.jpg", CID.letter, await blobB64(blob)),
+      `--${B}--`, ""].join("\r\n")], { type: "application/octet-stream" });
   }
-  let getToken = async () => {
-    if (!pca || !account) throw new Error("먼저 Microsoft 365에 로그인해 주세요.");
-    try { return (await pca.acquireTokenSilent({ scopes: SCOPES, account })).accessToken; }
-    catch(e){ return (await pca.acquireTokenPopup({ scopes: SCOPES, account })).accessToken; }
-  };
-  async function sendOne(p, to){
-    const tk = await getToken();
-    if (!heroB64) heroB64 = await b64(await (await fetch("assets/hero_loop_v1.gif")).blob());
-    const { blob } = await drawLetter(p);
-    const att = (name, type, bytes, id) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name, contentType: type, contentBytes: bytes, contentId: id, isInline: true });
-    const addr = { address: to || p.email }; if (p.name && !to) addr.name = p.name;
-    const payload = JSON.stringify({ message: { subject: fill(cfg.subj, p).trim() || "새해 복 많이 받으세요", body: { contentType: "HTML", content: emailHtml(p) }, toRecipients: [{ emailAddress: addr }],
-      attachments: [att("hero.gif", "image/gif", heroB64, "hero"), att("letter.jpg", "image/jpeg", await b64(blob), "letter")] }, saveToSentItems: true });
-    for (let k = 0; k < 4; k++) {
-      const r = await fetch(GRAPH, { method: "POST", headers: { Authorization: "Bearer " + tk, "Content-Type": "application/json" }, body: payload });
-      if (r.status === 202) return;
-      if (r.status === 429 || r.status >= 500) { await wait((+r.headers.get("Retry-After") || 8) * 1000); continue; }
-      let m = ""; try { m = (await r.json()).error.message; } catch(e){}
-      throw new Error(`${r.status} ${m}`.trim());
-    }
-    throw new Error("서버가 계속 바쁩니다. 잠시 뒤 다시 눌러 주세요.");
-  }
-  async function sendList(list, ask = true){
-    if (busy) return;
-    const seen = new Set(), todo = [];
-    for (const p of list) { const e = (p.email || "").toLowerCase(); if (!EM.test(e) || seen.has(e) || sent[e]) continue; seen.add(e); todo.push(p); }
-    const noMail = list.filter(p => !EM.test(p.email || "")).length;
-    if (!todo.length) return log(noMail ? `보낼 사람이 없습니다. 메일주소가 없는 줄이 ${noMail}개 있습니다.` : "보낼 사람이 없습니다. (이미 보낸 주소는 건너뜁니다)", "warn");
-    await getToken();
-    if (ask && !confirm(`${todo.length}명에게 한 통씩 따로 보냅니다.\n보내는 계정: ${account ? account.username : "(시험)"}\n문구: ${sel ? "B안" : "A안"}\n\n보낸 메일은 되돌릴 수 없습니다. 보낼까요?`)) return;
-    busy = true; stop = false; let ok = 0, bad = 0;
-    log(`발송 시작 — ${todo.length}명` + (noMail ? `, 메일주소 없는 ${noMail}줄은 건너뜀` : ""));
-    for (const p of todo) {
-      if (stop) { log("중지했습니다. 다시 누르면 남은 사람부터 이어서 보냅니다.", "warn"); break; }
-      try { await sendOne(p); sent[p.email.toLowerCase()] = Date.now(); save(); ok++; log(`✓ ${p.name || ""} ${p.email}`); }
-      catch(e){ bad++; log(`✗ ${p.name || ""} ${p.email} — ${e.message}`, "err"); if (/^40[13]/.test(e.message)) { log("권한 문제로 멈췄습니다. 로그인과 앱 권한(Mail.Send)을 확인해 주세요.", "err"); break; } }
-      render(); await wait(PACE_MS);
-    }
-    busy = false; log(`끝 — 성공 ${ok}, 실패 ${bad}`); render();
-    return { ok, bad };
-  }
+  // 맥 아웃룩은 .eml을 '받은 메일'로 열어 보낼 수 없다(16.115에서 확인). 같은 내용을 서식 확장자(.emltpl)로 주면 새 메일로 열린다.
+  const isMac = () => /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "");
+  const emlName = (p, n) => `${n ? String(n).padStart(3, "0") + "_" : ""}연하장_${safe(p.name || p.email)}.${isMac() ? "emltpl" : "eml"}`;
+  const uniq = list => { const seen = new Set(); return list.filter(p => { const e = (p.email || "").toLowerCase(); if (!EM.test(e) || seen.has(e)) return false; seen.add(e); return true; }); };
+  let busy = false;
+  const locked = async f => { if (busy) return; busy = true; $$("#makeOne,#asFile,.prow .btn").forEach(b => b.disabled = true);
+    try { return await f(); } finally { busy = false; $$("#makeOne,#asFile,.prow .btn").forEach(b => b.disabled = false); } };
+  const asFile = () => locked(async () => { const p = person(); say("메일 파일을 만드는 중…"); download(emlName(p), await buildEml(p)); say("메일 파일을 저장했습니다. 받은 파일을 열면 아웃룩에 뜹니다."); });
 
-  /* ── 배경음악: 파일이 있을 때만 버튼 표시. 받는 분 화면에서는 첫 터치에 재생 ── */
-  const au = $("#bgm"), mb = $("#bgmBtn");
-  au.volume = .55;
-  au.addEventListener("loadedmetadata", () => { mb.hidden = false; });
-  const setM = () => { mb.textContent = au.paused ? "♪ 음악 켜기" : "❚❚ 음악 끄기"; mb.setAttribute("aria-pressed", !au.paused); };
-  au.onplay = au.onpause = setM;
-  mb.onclick = () => { au.paused ? au.play().catch(() => {}) : au.pause(); };
+  /* ── 편지를 복사하고 제목(명단이면 받는 분까지)이 채워진 아웃룩 새 메일을 연다 ──
+        맥은 mailto가 애플 메일로 갈 수 있어 아웃룩 전용 주소를 쓴다. */
+  const composeUrl = p => { const to = encodeURIComponent(p.email || "").replace(/%40/g, "@"), su = encodeURIComponent(subjectOf(p));
+    return isMac() ? `ms-outlook://emails/new?${to ? "to=" + to + "&" : ""}subject=${su}` : `mailto:${to}?subject=${su}`; };
+  const makeOne = p => locked(async () => {
+    say("편지를 복사하는 중…");
+    const html = (async () => { const { blob } = await drawLetter(p);
+      return new Blob([emailHtml(p, { hero: "data:image/gif;base64," + await blobB64(await heroBlob()), letter: "data:image/jpeg;base64," + await blobB64(blob) })], { type: "text/html" }); })();
+    try { await navigator.clipboard.write([new ClipboardItem({ "text/html": html })]); }
+    catch(e){ await html; throw new Error("편지를 복사하지 못했습니다. 크롬이나 엣지에서 이 화면을 한 번 누른 뒤 다시 해 주세요."); }
+    if (p.email) { made[p.email.toLowerCase()] = Date.now(); save(); render(); }
+    say(`편지를 복사했습니다.\n열린 아웃룩 새 메일의 본문을 누르고 ${isMac() ? "⌘V" : "Ctrl+V"}를 누르세요.`);
+    location.href = composeUrl(p);
+  });
+  if (isMac()) $$(".pk").forEach(e => e.textContent = "⌘V");
 
   /* ── 엑셀(.xlsx) 읽기: 압축을 풀어 첫 시트의 칸을 그대로 읽는다 ── */
   async function unzip(buf){
@@ -665,18 +627,12 @@ ${link}</table></td></tr></table></body></html>`;
   }
 
   /* ── 연결 ── */
-  const guard = f => async () => { try { await f(); } catch(e){ say(e.message || String(e)); log(e.message || String(e), "err"); } };
-  const ensureLogin = async () => { if (!account) await login(); };
+  const guard = f => async () => { try { await f(); } catch(e){ say(e.message || String(e)); } };
   $("#oneName").oninput = e => { one.name = cleanName(e.target.value); cur = -1; save(); render(); };
   $("#oneCo").oninput = e => { one.co = e.target.value.trim(); cur = -1; save(); render(); };
-  $("#oneMail").oninput = e => { one.email = e.target.value.trim(); cur = -1; save(); render(); };
-  $("#sendOne").onclick = guard(async () => {
-    const p = { name: one.name, co: one.co, title: "", email: one.email };
-    if (!EM.test(p.email)) throw new Error("메일주소를 확인해 주세요.");
-    cur = -1; render(); await ensureLogin();
-    if (!confirm(`${p.name ? p.name + "님 " : ""}${p.email} 주소로 한 통 보냅니다.\n보내는 계정: ${account.username}\n문구: ${sel ? "B안" : "A안"}\n\n보낸 메일은 되돌릴 수 없습니다. 보낼까요?`)) return;
-    say("보내는 중…"); await sendOne(p); log(`✓ ${p.name} ${p.email}`); say("보냈습니다.");
-  });
+  $("#makeOne").onclick = guard(async () => { cur = -1; render(); await makeOne(person()); });
+  ["#oneName", "#oneCo"].forEach(q => $(q).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) $("#makeOne").click(); }));
+  $("#asFile").onclick = guard(asFile);
   $("#guide").onclick = () => { download("연하장_명단_가이드.xlsx", new Blob([Uint8Array.from(atob(GUIDE_B64), c => c.charCodeAt(0))], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); say("가이드 엑셀을 저장했습니다. 이름과 메일주소를 채워 올려 주세요."); };
   $("#file").onchange = guard(async () => {
     const f = $("#file").files[0]; if (!f) return; $("#file").value = "";
@@ -684,18 +640,13 @@ ${link}</table></td></tr></table></body></html>`;
     if (/\.xlsx$/i.test(f.name)) r = rowsToPeople(await readXlsx(await f.arrayBuffer()));
     else if (/\.xls$/i.test(f.name)) throw new Error("옛 엑셀(.xls) 파일은 읽을 수 없습니다. '다른 이름으로 저장'에서 .xlsx로 저장해 주세요.");
     else r = rowsToPeople(parseList(await f.text()).map(p => [p.name, p.email, p.co]));
-    people = r.list; cur = people.length ? 0 : -1; save(); render();
-    say(people.length ? `${people.length}명을 불러왔습니다.` + (r.ex ? ` 예시 ${r.ex}줄은 건너뜀.` : "") + (r.no ? ` 메일주소 없는 ${r.no}줄은 건너뜀.` : "") : "보낼 사람을 찾지 못했습니다. 가이드 양식대로 이름과 메일주소를 채워 주세요.");
+    people = uniq(r.list); const dup = r.list.length - people.length; cur = people.length ? 0 : -1; save(); render();
+    say(people.length ? `${people.length}명을 불러왔습니다.` + (r.ex ? ` 예시 ${r.ex}줄은 건너뜀.` : "") + (dup ? ` 겹치는 주소 ${dup}줄은 건너뜀.` : "") + (r.no ? ` 메일주소 없는 ${r.no}줄은 건너뜀.` : "") : "보낼 사람을 찾지 못했습니다. 가이드 양식대로 이름과 메일주소를 채워 주세요.");
   });
   $("#bulkClear").onclick = () => { people = []; cur = -1; save(); render(); say("목록을 비웠습니다."); };
   $$("#presets [data-ps]").forEach(b => b.onclick = () => { sel = +b.dataset.ps; save(); render(); say(`${sel ? "B안" : "A안"}을 골랐습니다.`); });
   $("#reset").onclick = () => { tpls[sel] = Object.assign({}, PRESETS[sel]); save(); render(); say("이 안을 처음 문구로 되돌렸습니다."); };
-  [["cid", "cid"], ["tid", "tid"], ["curl", "curl"], ["subj", "subj"]].forEach(([id, k]) => { $("#" + id).value = cfg[k]; $("#" + id).oninput = e => { cfg[k] = e.target.value; save(); }; });
-  $("#login").onclick = guard(login);
-  $("#testSend").onclick = guard(async () => { await ensureLogin(); const me = account.username; if (!confirm(`${me} 주소로 지금 보이는 편지를 한 통 보냅니다. 보낼까요?`)) return; await sendOne(person(), me); log(`✓ 시험 발송 — ${me}`); });
-  $("#sendAll").onclick = guard(async () => { await ensureLogin(); await sendList(people); });
-  $("#stopSend").onclick = () => { stop = true; };
-  $("#clearSent").onclick = () => { if (confirm("발송 기록을 지우면 같은 주소로 다시 보낼 수 있게 됩니다. 지울까요?")) { sent = {}; save(); render(); log("발송 기록을 지웠습니다."); } };
+  [["curl", "curl"], ["subj", "subj"]].forEach(([id, k]) => { $("#" + id).value = cfg[k]; $("#" + id).oninput = e => { cfg[k] = e.target.value; save(); }; });
   $("#png1").onclick = guard(async () => { await exportImg([person()]); say("이미지를 저장했습니다."); });
   $("#pngAll").onclick = guard(async () => { if (!people.length) return say("먼저 명단 파일을 올려 주세요."); await exportImg(people); say(`${people.length}장을 저장했습니다. 브라우저가 여러 파일 저장을 물으면 허용해 주세요.`); });
   $("#link1").onclick = async () => { const u = linkFor(person(), cfg.curl); try { await navigator.clipboard.writeText(u); say("개인 링크를 복사했습니다."); } catch(e){ prompt("이 주소를 복사하세요", u); } };
@@ -705,9 +656,8 @@ ${link}</table></td></tr></table></body></html>`;
   const u = fromUrl();
   if (u) {
     view = true; document.body.classList.add("view"); people = [u]; cur = 0; setEditable(false); render();
-    addEventListener("pointerdown", e => { if (e.target !== mb && au.paused && !mb.hidden) au.play().catch(() => {}); }, { once: true });
   } else { setEditable(true); render(); }
-  window.__letter = { parseList, fill, drawLetter, emailHtml, linkFor, sendList, readXlsx, rowsToPeople, _test: f => { getToken = f; account = { username: "(시험)" }; showAccount(); } };
+  window.__letter = { parseList, fill, drawLetter, emailHtml, linkFor, buildEml, readXlsx, rowsToPeople };
 })();
 </script>
 </body>
